@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>월간 메디컬 세일즈 인사이트북</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Pretendard & Noto Serif KR Font for Editorial Feel -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+      background-color: #FAF9F6; /* Warm Editorial Off-White */
+      color: #1E293B;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .font-editorial {
+      font-family: 'Noto Serif KR', Georgia, serif;
+    }
+
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background-color: #FFFFFF !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-16">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 w-max max-w-[90vw]">
+    <div class="bg-stone-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2">
+      <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+      </svg>
+      <span id="toast-message">클립보드에 복사되었습니다.</span>
+    </div>
+  </div>
+
+  <!-- Minimal Newsletter Top Bar -->
+  <header class="sticky top-0 z-30 bg-[#FAF9F6]/95 backdrop-blur border-b border-stone-200/80 px-4 pt-3 pb-2.5">
+    <div class="max-w-xl mx-auto space-y-2.5">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-amber-600"></span>
+          <span class="text-xs font-extrabold tracking-widest uppercase text-stone-800">MEDICAL INSIGHT LETTER</span>
+        </div>
+        <div id="admin-controls" class="hidden flex items-center gap-2 no-print">
+          <button onclick="openEditorModal()" class="text-xs font-semibold text-stone-600 hover:text-stone-900 bg-stone-200/70 hover:bg-stone-200 px-2.5 py-1 rounded-md transition">
+            월간 데이터 편집
+          </button>
+        </div>
+      </div>
+
+      <!-- Monthly Issue Switcher Tabs (Scalable for future monthly updates) -->
+      <nav id="issue-tabs" class="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-print" aria-label="월간 레터 호수 선택">
+        <!-- Populated dynamically -->
+      </nav>
+    </div>
+  </header>
+
+  <!-- Newsletter Body Container (Single Column Reading Experience) -->
+  <article id="newsletter-container" class="max-w-xl mx-auto w-full px-5 pt-7 space-y-10 flex-grow">
+    <!-- Populated dynamically based on selected monthly issue -->
+  </article>
+
+  <!-- Monthly Data Editor Modal -->
+  <div id="editor-modal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 no-print">
+    <div class="bg-white rounded-t-2xl sm:rounded-2xl max-w-lg w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-4 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-sm sm:text-base">월간 데이터 편집기</h3>
+          <p class="text-[11px] text-slate-300">내용 수정 후 [HTML 저장]을 누르면 배포 파일이 생성됩니다.</p>
+        </div>
+        <button onclick="closeEditorModal()" class="text-slate-400 hover:text-white p-1.5">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-3 flex-grow bg-slate-50">
+        <textarea id="json-editor" rows="14" class="w-full font-mono text-xs bg-slate-900 text-teal-300 p-3 rounded-xl border border-slate-700 focus:outline-none leading-relaxed"></textarea>
+        <p id="editor-error" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 px-3 py-2 rounded-lg"></p>
+      </div>
+
+      <div class="px-4 py-3 bg-white border-t border-slate-200 flex items-center justify-between gap-2">
+        <button onclick="resetDefaultData()" class="text-xs font-medium text-slate-500 px-2.5 py-2">
+          초기화
+        </button>
+        <div class="flex items-center gap-2">
+          <button onclick="applyEditedData()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-white">
+            화면 반영
+          </button>
+          <button onclick="downloadUpdatedHtml()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-teal-600 text-white">
+            HTML 저장
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_INSIGHT_DATA = {
+      issues: [
+        {
+          id: "2026-12",
+          tabLabel: "12월호 · 세벨리아",
+          issueDate: "2026. 12월호",
+          badge: "VOL.12 · PRODUCT & CASE STUDY",
+          title: "잘나가는 병원은 수술 후 '이 루틴'으로 객단가와 재방문을 동시에 잡습니다",
+          editorNote: "12월 레터의 핵심 주제는 <strong>'세벨리아(Cebelia)'</strong>입니다. 단순 멍·붓기 크림을 넘어 빠른 흉터 관리와 혈관 강화 소구점으로 원내 기본 루틴에 정착시킨 6곳의 거래처 성공사례와 현장에서 바로 쓰실 수 있는 브리핑 멘트를 정리했습니다.",
+          sectionTitle: "이달의 제품: 세벨리아 핵심 소구점",
+          sectionDesc: "수술 직후 필수 케어부터 눈가·손 특화 관리까지 부위별 소구점을 확인하세요.",
+          products: [
+            {
+              badge: "수술 전·후 필수 루틴",
+              name: "LB (엘씨이밤)",
+              tagline: "멍·붓기 기본 케어 + 빠른 흉터 관리",
+              points: [
+                "수술 직후 발생하는 멍과 붓기를 빠르게 완화",
+                "초기 흉터 관리 효과로 환자 만족도 및 재방문율 상승",
+                "상담 시 수술 필수 루틴으로 결합 시 거부감 없는 객단가 상승"
+              ],
+              talkTrack: "원장님(실장님), 최근 잘나가는 병원들은 LB를 단순 멍 크림이 아니라 '초기 흉터까지 빠르게 잡아주는 수술 필수 루틴'으로 세팅해서 월 2박스 이상 고정 매출을 만들고 있습니다."
+            },
+            {
+              badge: "눈가·손 부위 특화 케어",
+              name: "세벨라인",
+              tagline: "혈관 강화 기전으로 얇은 피부 부위 집중 개선",
+              points: [
+                "혈관 벽 강화 기전으로 붉은기 및 비침 현상 개선",
+                "혈관이 잘 비치는 눈가·손 부위 시술 및 수술 후 탁월한 효과",
+                "LB와 연계 처방 시 부위별 맞춤형 애프터케어 라인업 완성"
+              ],
+              talkTrack: "세벨라인은 혈관 강화 기전이 핵심이라 피부가 얇고 혈관이 비치기 쉬운 눈가 성형이나 수부·손 부위 시술 후 환자분들 체감 만족도가 특히 높습니다."
+            }
+          ],
+          caseSectionTitle: "📌 현장에서 검증된 거래처 벤치마킹 (6곳)",
+          cases: [
+            {
+              clinic: "라이팅성형외과",
+              specialty: "코수술 중심",
+              metric: "월 평균 약 2박스 루틴 판매",
+              status: "모든 수술 상담 시 상담실장이 자연스럽게 LB 필수 루틴 구매 권유",
+              successFactor: "'수술 전·후 필수템' 포지셔닝 + 판매 건당 실장 인센티브 지급으로 적극적인 동기부여 확보"
+            },
+            {
+              clinic: "두손ps (종합병원)",
+              specialty: "입원·수지접합 확대",
+              metric: "퇴원 시 50g 1~2개 처방",
+              status: "힐링겔 샘플 선제공 후 퇴원 환자에게 50g 본품 1~2개씩 루틴 처방",
+              successFactor: "원내 대체 애프터케어 제품 부재 + 의료진과 직원이 사후관리 중요성을 인지해 환자 관리 과정에 직접 적용"
+            },
+            {
+              clinic: "바노바기·어반·와이어ps",
+              specialty: "퇴원 처방 & 일본인 타겟",
+              metric: "일본 환자 자발적 지명 구매",
+              status: "별도 리플렛 없이 구두 안내만으로 '당연히 바르는 재생연고'로 처방 (LB → 힐링겔 연계 구매)",
+              successFactor: "수술 후 필수 연고라는 인식 유도 + 일본인 환자 대상 높은 브랜드 인지도로 먼저 찾는 수요 다수 발생"
+            },
+            {
+              clinic: "디엘성형외과",
+              specialty: "상담 테이블 비치 전략",
+              metric: "상담 전환율 상승",
+              status: "대기공간 및 상담 테이블 내 3단 리플렛 비치로 제품 정보 사전 노출",
+              successFactor: "대기 중 환자가 브로셔를 먼저 접해 궁금증을 갖게 한 뒤 상담 시 제안하여 거부감 없이 구매 전환"
+            },
+            {
+              clinic: "다이아에스테틱",
+              specialty: "홈케어 라인 확장",
+              metric: "대량 재구매 & 라인 확장",
+              status: "원내 곳곳 홍보물 비치로 지속 노출, 재구매 시 대량 구매 및 LB/EC/CM/MK 홈케어 라인 확장",
+              successFactor: "실무자의 높은 제품 신뢰도를 바탕으로 한 적극 안내 및 애프터케어 니즈 자극",
+              caution: "온라인 공구에 대한 원내 부정적 인식이 있어 본사 차원의 온라인 가격/유통 관리 어필 필수"
+            },
+            {
+              clinic: "코앤유·후앤유의원",
+              specialty: "원내 시각 노출 집중",
+              metric: "환자 자발적 문의 증가",
+              status: "원내 X배너 설치 및 데스크 비치를 통한 지속적 시각 노출",
+              successFactor: "별도 경쟁 애프터케어 제품이 없어 병원 자체 홍보 의지가 높고 환자 문의로 자연 연결"
+            }
+          ],
+          summaryNotes: [
+            "1. <strong>병원 내 '기본 루틴'화:</strong> 상담실장 인센티브 또는 의료진의 퇴원 처방 루틴으로 안착시키는 것이 가장 안정적입니다.",
+            "2. <strong>시각 노출 & 교차 판매:</strong> 대기실 브로셔·X배너로 사전 인지도를 높이고, LB에서 힐링겔·EC/CM/MK 홈케어 라인으로 객단가를 확장할 수 있습니다."
+          ],
+          actionPlans: [
+            {
+              step: "전략 01 · 상담실장 미팅용",
+              target: "상담실장 · 데스크",
+              title: "수술 전·후 필수 루틴화 & 인센티브 모델 제안",
+              summary: "상담 과정에서 자연스럽게 LB를 결합하여 병원 추가 매출과 실장님 수당을 동시에 높이는 구조 제안",
+              script: "실장님, 코나 눈 수술 환자분들께 '멍·붓기뿐만 아니라 초기 흉터까지 잡아주는 수술 필수 연고'로 LB를 기본 루틴에 넣어보세요. 일본 환자분들은 이미 인지도가 높아 먼저 찾으시는 경우도 많고, 상담 테이블 리플렛만 세팅해 드려도 환자분들이 먼저 물어보셔서 월 2박스 이상 무리 없이 소진됩니다."
+            },
+            {
+              step: "전략 02 · 입점 거래처 확장용",
+              target: "기존 거래처 전체",
+              title: "원내 POP 세팅 및 홈케어 라인업 교차 판매",
+              summary: "대기실 브로셔·X배너 무상 지원 후 LB에서 세벨라인·힐링겔·홈케어 라인으로 객단가 확장",
+              script: "원내에 세벨리아 X배너와 3단 브로셔를 비치해 두시면 대기 중 환자분들의 자발적 문의가 확실히 늘어납니다. 수술 직후엔 LB, 눈가나 혈관이 비치는 얇은 부위엔 세벨라인, 퇴원 후 홈케어로는 EC/CM 라인까지 단계별로 연결하시면 재구매 대량 매출까지 이어지실 겁니다. 온라인 가격 방어도 본사에서 철저히 관리하고 있습니다."
+            }
+          ]
+        },
+        {
+          id: "2026-11",
+          tabLabel: "11월호 · 병원 동향",
+          issueDate: "2026. 11월호",
+          badge: "VOL.11 · MARKET TREND REPORT",
+          title: "저가 플랫폼 광고 시장을 탈출한 고성장 병원들의 생존 공식",
+          editorNote: "이번 레터에서는 국내 수술가 저항과 플랫폼 광고 피로감을 뚫고 <strong>전년 대비 +350%~1,200% 성장을 기록한 주요 성형외과들의 핵심 전략</strong>을 분석했습니다. 해외 환자 유치(50~70%)와 AI 검색(AEO) 선점 포인트를 원장님 미팅에 활용해 보세요.",
+          sectionTitle: "주요 병원 경영·마케팅 동향 분석",
+          sectionDesc: "고성장 병원들이 공통적으로 집중하고 있는 해외 타겟팅, AEO(AI 검색), 애프터케어 전략입니다.",
+          trends: [
+            {
+              clinic: "일치 PS",
+              highlight: "호주 인플루언서 일 4~5건 유입",
+              points: [
+                "신제품 130박스 달성 및 메인 모델 전면 홍보 진행",
+                "포니테일 리프팅 수가 인상 예정 (국내 수술가 저항을 해외 유입으로 돌파)",
+                "호주 인플루언서 마케팅 성공으로 일 4~5건 꾸준한 수술 유입"
+              ]
+            },
+            {
+              clinic: "윙크 PS",
+              highlight: "전년 대비 +350% 성장",
+              points: [
+                "원장 직접 상담(친절·디테일) 강점으로 소개 및 해외 환자 비중 50% 달성",
+                "기획팀장 주도하에 원내 객단가 확장을 위한 신규 제품·패키지 적극 도입 중"
+              ]
+            },
+            {
+              clinic: "드림 PS",
+              highlight: "24년 대비 +1,200% 수직 상승",
+              points: [
+                "신규 인디케이션에 대한 빠른 대응으로 매출 폭발적 성장",
+                "해외 환자 유치 집중으로 외국인 7 : 국내 3 비중 전환 성공",
+                "가격 경쟁이 붙는 저가 플랫폼 광고 지양, VIP·외국인 중심 입소문 마케팅 주력"
+              ]
+            },
+            {
+              clinic: "에필 PS",
+              highlight: "AI 검색(AEO) 최적화 선점",
+              points: [
+                "기존 SEO를 넘어 AI 검색(AEO) 최적화 대응으로 외국인 환자 급증",
+                "디테일 키워드 설계, 텍스트 구조화, 학술·논문 데이터 자산화가 핵심 성공 요인"
+              ]
+            },
+            {
+              clinic: "리스테이 PS",
+              highlight: "애프터케어 고이해·입소문 강점",
+              points: [
+                "애프터케어 시장에 대한 원내 높은 이해도 보유",
+                "20~30년 업력 기반의 탄탄한 기존 환자 입소문 확보"
+              ]
+            }
+          ],
+          summaryNotes: [
+            "1. <strong>해외 환자 & 에이전시 세일즈 컨설팅:</strong> 해외 환자 비중을 50~70%까지 끌어올린 선도 병원 사례를 활용해 '해외 환자 유치용 세일즈 컨설팅'으로 어프로치하세요.",
+            "2. <strong>마케팅 패러다임 전환 (SEO → AEO):</strong> 저가 플랫폼 피로감 극복을 위해 AI가 인지하는 학술·논문·디테일 텍스트 자산화 가이드를 제안하세요.",
+            "3. <strong>애프터케어 시장 연계:</strong> 수술 외 시술 후 케어를 매출 다변화 모델로 결합해 거래처당 객단가를 극대화할 수 있습니다."
+          ],
+          actionPlans: [
+            {
+              step: "전략 01 · 원장님 미팅용",
+              target: "원장 · 기획팀장",
+              title: "해외 환자 유치 & AEO(AI 검색) 컨설팅 제안",
+              summary: "저가 플랫폼 광고 피로감을 겪는 병원에 고성장 병원의 해외 환자 전환 및 AI 검색 전략으로 어프로치",
+              script: "원장님, 요즘 플랫폼 저가 경쟁 때문에 피로도가 높으실 텐데, 최근 +350% 이상 성장한 성형외과들은 광고비를 줄이는 대신 AI 검색(AEO)에 잡히는 학술·디테일 텍스트를 구축해 해외 환자 비중을 50~70%까지 끌어올리고 있습니다. 저희가 보유한 학술 데이터와 다국어 가이드를 활용해 귀원만의 해외·VIP 세일즈 세팅을 도와드리겠습니다."
+            },
+            {
+              step: "전략 02 · 객단가 다변화 제안용",
+              target: "원장 · 실장",
+              title: "수술·시술 후 애프터케어 결합 매출 극대화",
+              summary: "신규 환자 유치와 동시에 퇴원·시술 후 애프터케어 루틴을 결합해 객단가 상승 유도",
+              script: "해외 환자나 VIP 고객분들은 수술 결과만큼이나 회복 속도와 사후 케어 디테일에 만족도가 크게 좌우됩니다. 시술 후 애프터케어 프로그램을 기본 패키지로 묶어 운영하시면 환자 만족도와 재방문은 물론 거래처당 객단가까지 확실하게 높이실 수 있습니다."
+            }
+          ]
+        }
+      ]
+    };
+
+    let currentData = JSON.parse(localStorage.getItem('monthly_insight_data_v4')) || JSON.parse(JSON.stringify(DEFAULT_INSIGHT_DATA));
+    let activeIssueIndex = 0;
+
+    function switchIssue(index) {
+      activeIssueIndex = index;
+      renderApp();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderApp() {
+      if (!currentData.issues || currentData.issues.length === 0) return;
+      if (activeIssueIndex >= currentData.issues.length) activeIssueIndex = 0;
+
+      // Render Top Monthly Issue Tabs
+      const tabsContainer = document.getElementById('issue-tabs');
+      tabsContainer.innerHTML = currentData.issues.map((iss, idx) => {
+        const isActive = idx === activeIssueIndex;
+        return `
+          <button onclick="switchIssue(${idx})"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition ${
+              isActive
+                ? 'bg-stone-900 text-white shadow-xs'
+                : 'bg-white text-stone-600 border border-stone-200 hover:border-stone-400'
+            }">
+            ${iss.tabLabel}
+          </button>
+        `;
+      }).join('');
+
+      const issue = currentData.issues[activeIssueIndex];
+      const container = document.getElementById('newsletter-container');
+
+      // Build Products HTML (if present in this issue)
+      const productsHtml = issue.products && issue.products.length > 0 ? `
+        <section class="space-y-5">
+          <div class="space-y-1">
+            <span class="text-xs font-extrabold tracking-widest text-amber-700 uppercase">CHAPTER 01 · PRODUCT FOCUS</span>
+            <h2 class="font-editorial text-xl sm:text-2xl font-bold text-stone-900">${issue.sectionTitle}</h2>
+            <p class="text-xs sm:text-sm text-stone-500">${issue.sectionDesc || ''}</p>
+          </div>
+
+          <div class="space-y-4">
+            ${issue.products.map((prod, idx) => `
+              <div class="bg-white rounded-2xl border border-stone-200/90 p-5 shadow-xs space-y-3.5">
+                <div>
+                  <span class="inline-block text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200/60 px-2 py-0.5 rounded mb-2">
+                    ${prod.badge}
+                  </span>
+                  <h3 class="text-lg font-extrabold text-stone-900">${prod.name}</h3>
+                  <p class="text-xs sm:text-sm font-semibold text-stone-600 mt-0.5">${prod.tagline}</p>
+                </div>
+                <ul class="space-y-1.5 text-xs sm:text-sm text-stone-700 bg-[#FAF9F6] rounded-xl p-3.5 border border-stone-100">
+                  ${prod.points.map(pt => `
+                    <li class="flex items-start gap-2">
+                      <span class="text-amber-600 font-bold shrink-0">✓</span>
+                      <span class="leading-relaxed">${pt}</span>
+                    </li>
+                  `).join('')}
+                </ul>
+                <button onclick="copyTextByIndex('product', ${idx})" class="w-full py-2.5 px-3 rounded-xl bg-stone-900 active:bg-stone-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition no-print">
+                  <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+                  <span>${prod.name} 브리핑 멘트 복사</span>
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      ` : '';
+
+      // Build Clinic Cases HTML (if present in this issue)
+      const casesHtml = issue.cases && issue.cases.length > 0 ? `
+        <section class="space-y-4">
+          <div class="flex items-center justify-between border-b border-stone-200 pb-2">
+            <h3 class="text-sm font-extrabold text-stone-900">
+              ${issue.caseSectionTitle || '📌 주요 거래처 성공사례'}
+            </h3>
+            <span class="text-[11px] text-stone-400">실제 운영 사례</span>
+          </div>
+
+          <div class="divide-y divide-stone-200/80 bg-white rounded-2xl border border-stone-200/80 px-4 sm:px-5 shadow-xs">
+            ${issue.cases.map(item => `
+              <div class="py-4 space-y-2">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm sm:text-base font-extrabold text-stone-900">${item.clinic}</span>
+                    <span class="text-[11px] text-stone-400 font-medium">${item.specialty}</span>
+                  </div>
+                  <span class="text-[11px] font-bold text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-full">
+                    ${item.metric}
+                  </span>
+                </div>
+                <div class="text-xs sm:text-sm text-stone-700 space-y-1 leading-relaxed">
+                  <p><span class="font-bold text-stone-900">현황:</span> ${item.status}</p>
+                  <p><span class="font-bold text-stone-900">성공요인:</span> ${item.successFactor}</p>
+                  ${item.caution ? `
+                    <p class="text-xs text-amber-900 bg-amber-50/80 border border-amber-200/70 rounded-lg px-2.5 py-1.5 mt-1.5">
+                      <strong>⚠️ 참고:</strong> ${item.caution}
+                    </p>
+                  ` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      ` : '';
+
+      // Build Market Trends HTML (if present in this issue)
+      const trendsHtml = issue.trends && issue.trends.length > 0 ? `
+        <section class="space-y-5">
+          <div class="space-y-1">
+            <span class="text-xs font-extrabold tracking-widest text-teal-700 uppercase">CHAPTER 01 · HOSPITAL TREND</span>
+            <h2 class="font-editorial text-xl sm:text-2xl font-bold text-stone-900">${issue.sectionTitle}</h2>
+            <p class="text-xs sm:text-sm text-stone-500">${issue.sectionDesc || ''}</p>
+          </div>
+
+          <div class="space-y-4">
+            ${issue.trends.map(trend => `
+              <div class="bg-white rounded-2xl border border-stone-200/90 p-4 sm:p-5 shadow-xs space-y-2.5">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <h3 class="text-base font-extrabold text-stone-900">${trend.clinic}</h3>
+                  <span class="text-[11px] font-bold text-teal-800 bg-teal-50 border border-teal-200/60 px-2.5 py-0.5 rounded-full">
+                    ${trend.highlight}
+                  </span>
+                </div>
+                <ul class="space-y-1.5 text-xs sm:text-sm text-stone-700 pt-2 border-t border-stone-100 leading-relaxed">
+                  ${trend.points.map(pt => `
+                    <li class="flex items-start gap-2">
+                      <span class="text-teal-600 font-bold shrink-0">•</span>
+                      <span>${pt}</span>
+                    </li>
+                  `).join('')}
+                </ul>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      ` : '';
+
+      // Build Summary Notes HTML
+      const summaryHtml = issue.summaryNotes && issue.summaryNotes.length > 0 ? `
+        <div class="bg-stone-100 rounded-xl p-4 space-y-2">
+          <p class="text-xs font-extrabold text-stone-800">💡 핵심 인사이트 요약</p>
+          <ul class="text-xs sm:text-sm text-stone-700 space-y-1.5 leading-relaxed">
+            ${issue.summaryNotes.map(note => `<li>${note}</li>`).join('')}
+          </ul>
+        </div>
+      ` : '';
+
+      // Build Action Plans HTML
+      const actionsHtml = issue.actionPlans && issue.actionPlans.length > 0 ? `
+        <section class="space-y-5 pt-2">
+          <div class="space-y-1">
+            <span class="text-xs font-extrabold tracking-widest text-indigo-700 uppercase">SALES PLAYBOOK</span>
+            <h2 class="font-editorial text-xl sm:text-2xl font-bold text-stone-900">
+              미팅 직전 바로 꺼내 쓰는 실전 브리핑 멘트
+            </h2>
+            <p class="text-xs sm:text-sm text-stone-500">
+              버튼을 터치하면 카카오톡 전송이나 대면 브리핑용 스크립트가 즉시 복사됩니다.
+            </p>
+          </div>
+
+          <div class="space-y-4">
+            ${issue.actionPlans.map((act, idx) => `
+              <div class="bg-white rounded-2xl border border-stone-200/90 p-4 sm:p-5 shadow-xs space-y-3">
+                <div>
+                  <div class="flex items-center justify-between gap-2 mb-1">
+                    <span class="text-[11px] font-extrabold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">
+                      ${act.step}
+                    </span>
+                    <span class="text-[11px] font-semibold text-stone-500">대상: ${act.target}</span>
+                  </div>
+                  <h3 class="text-base font-extrabold text-stone-900">${act.title}</h3>
+                  <p class="text-xs text-stone-600 mt-1 leading-relaxed">${act.summary}</p>
+                </div>
+                <div class="bg-[#FAF9F6] border border-stone-200/80 rounded-xl p-3.5 text-xs sm:text-sm text-stone-800 leading-relaxed font-medium">
+                  "${act.script}"
+                </div>
+                <button onclick="copyTextByIndex('action', ${idx})" class="no-print w-full py-2.5 px-3 rounded-xl bg-indigo-600 active:bg-indigo-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+                  <span>카톡/브리핑 멘트 복사하기</span>
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      ` : '';
+
+      // Assemble Full Newsletter Issue View
+      container.innerHTML = `
+        <!-- Cover & Editor's Note -->
+        <section class="space-y-5 border-b border-stone-200 pb-8">
+          <div class="space-y-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-extrabold text-stone-900 bg-stone-200/80 px-2 py-0.5 rounded">${issue.issueDate}</span>
+              <span class="text-xs font-bold tracking-wider uppercase text-amber-700">${issue.badge}</span>
+            </div>
+            <h1 class="font-editorial text-2xl sm:text-3xl font-bold text-stone-900 leading-snug tracking-tight">
+              ${issue.title}
+            </h1>
+          </div>
+
+          <div class="bg-white border-l-4 border-stone-900 p-4 sm:p-5 rounded-r-xl shadow-xs space-y-2 text-sm text-stone-700 leading-relaxed">
+            <p class="font-bold text-stone-900 text-xs uppercase tracking-wider">Editor's Note · 이번 호 핵심 포인트</p>
+            <p>${issue.editorNote}</p>
+          </div>
+        </section>
+
+        ${productsHtml}
+        ${casesHtml}
+        ${trendsHtml}
+        ${summaryHtml}
+
+        <div class="flex items-center justify-center gap-2 py-1 text-stone-300">
+          <span>•</span><span>•</span><span>•</span>
+        </div>
+
+        ${actionsHtml}
+
+        <!-- Newsletter Footer -->
+        <footer class="border-t border-stone-200 pt-8 pb-4 text-center space-y-2 text-xs text-stone-400">
+          <p class="font-bold text-stone-600">MEDICAL SALES INSIGHT LETTER</p>
+          <p>상단 월별 탭을 선택해 이전 호수 인사이트도 언제든 다시 확인할 수 있습니다.</p>
+        </footer>
+      `;
+    }
+
+    // Clipboard Copy Helper
+    function copyToClipboard(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('영업 멘트가 복사되었습니다.');
+      } catch (err) {
+        showToast('복사에 실패했습니다.');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function copyTextByIndex(type, index) {
+      const issue = currentData.issues[activeIssueIndex];
+      if (!issue) return;
+      if (type === 'product' && issue.products && issue.products[index]) {
+        copyToClipboard(issue.products[index].talkTrack);
+      } else if (type === 'action' && issue.actionPlans && issue.actionPlans[index]) {
+        copyToClipboard(issue.actionPlans[index].script);
+      }
+    }
+
+    let toastTimeout;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-message').textContent = msg;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    // Editor Modal
+    function openEditorModal() {
+      const editor = document.getElementById('json-editor');
+      document.getElementById('editor-error').classList.add('hidden');
+      editor.value = JSON.stringify(currentData, null, 2);
+      document.getElementById('editor-modal').classList.remove('hidden');
+    }
+
+    function closeEditorModal() {
+      document.getElementById('editor-modal').classList.add('hidden');
+    }
+
+    function applyEditedData() {
+      const editor = document.getElementById('json-editor');
+      const errEl = document.getElementById('editor-error');
+      try {
+        currentData = JSON.parse(editor.value);
+        localStorage.setItem('monthly_insight_data_v4', JSON.stringify(currentData));
+        renderApp();
+        closeEditorModal();
+        showToast('화면에 반영되었습니다.');
+      } catch (e) {
+        errEl.textContent = 'JSON 형식 오류: ' + e.message;
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    function resetDefaultData() {
+      localStorage.removeItem('monthly_insight_data_v4');
+      currentData = JSON.parse(JSON.stringify(DEFAULT_INSIGHT_DATA));
+      document.getElementById('json-editor').value = JSON.stringify(currentData, null, 2);
+      activeIssueIndex = 0;
+      renderApp();
+      showToast('초기 데이터로 복원되었습니다.');
+    }
+
+    function downloadUpdatedHtml() {
+      const editor = document.getElementById('json-editor');
+      const errEl = document.getElementById('editor-error');
+      try {
+        currentData = JSON.parse(editor.value);
+        localStorage.setItem('monthly_insight_data_v4', JSON.stringify(currentData));
+        renderApp();
+
+        let fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const dataRegex = /const DEFAULT_INSIGHT_DATA = \{[\s\S]*?\n    \};/;
+        const replacement = `const DEFAULT_INSIGHT_DATA = ${JSON.stringify(currentData, null, 6)};`;
+        fullHtml = fullHtml.replace(dataRegex, replacement);
+
+        const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const latestLabel = (currentData.issues[0]?.tabLabel || 'monthly').replace(/[^a-zA-Z0-9가-힣]/g, '_');
+        a.href = url;
+        a.download = `메디컬_인사이트_레터_${latestLabel}.html`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        closeEditorModal();
+        showToast('배포용 레터 HTML이 저장되었습니다.');
+      } catch (e) {
+        errEl.textContent = '저장 실패: ' + e.message;
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    // Check URL query parameter (?admin=1) to show/hide admin editor button
+    function checkAdminMode() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const adminControls = document.getElementById('admin-controls');
+      if (adminControls && urlParams.get('admin') === '1') {
+        adminControls.classList.remove('hidden');
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      checkAdminMode();
+      renderApp();
+    });
+  </script>
+</body>
+</html>
